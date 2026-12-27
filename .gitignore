@@ -1,0 +1,29 @@
+# Biến môi trường (chứa API key). Chỉ commit .env.example
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Môi trường ảo
+.venv/
+venv/
+env/
+
+# Dữ liệu sinh ra khi chạy
+*.csv
+*.log
+
+# IDE / hệ điều hành
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
