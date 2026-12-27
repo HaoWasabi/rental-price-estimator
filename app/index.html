@@ -63,6 +63,18 @@
               <button type="button" data-pos="6" class="pos-btn chip-inactive px-3 py-1.5 text-xs font-semibold rounded-lg border">VT6</button>
               <button type="button" data-pos="7" class="pos-btn chip-inactive px-3 py-1.5 text-xs font-semibold rounded-lg border">VT7</button>
             </div>
+            <div class="mt-2 rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-[11px] text-slate-600">
+              <p><span id="positionHintTitle" class="font-semibold text-slate-700"></span> <span id="positionHintText"></span></p>
+              <p id="positionHintRatio" class="mt-1 text-emerald-700 hidden"></p>
+              <details class="mt-1.5">
+                <summary class="cursor-pointer text-slate-500 hover:text-slate-700">VT là gì?</summary>
+                <div class="mt-1.5 space-y-1">
+                  <p>VT (vị trí) cho biết thửa đất nằm ở đâu so với con đường trong bảng giá. Cùng một đoạn đường, VT càng lớn thì đất càng nằm sâu hoặc hẻm càng nhỏ, nên giá càng thấp.</p>
+                  <ul id="positionLegend" class="list-disc pl-4 space-y-0.5"></ul>
+                  <p class="text-slate-400">Tiêu chí cụ thể (độ rộng hẻm, khoảng cách tới đường) do UBND từng tỉnh/thành quy định trong quyết định bảng giá đất. Ô "Không có giá" nghĩa là bảng giá không quy định vị trí đó.</p>
+                </div>
+              </details>
+            </div>
           </div>
 
           <div class="mb-4">
@@ -386,6 +398,63 @@
         }
       };
       document.getElementById("jsonPreview").textContent = JSON.stringify(payload, null, 2);
+      updatePositionHint();
+    }
+
+    // ===== Chú thích vị trí đất (VT) =====
+    // Mô tả chung, dùng cho mọi tỉnh/thành
+    const POSITION_INFO = {
+      1: "Mặt tiền: thửa đất giáp trực tiếp con đường trong bảng giá. Giá cao nhất.",
+      2: "Trong hẻm/ngõ lớn, xe ô tô thường vào được.",
+      3: "Trong hẻm/ngõ nhỏ hơn VT2.",
+      4: "Trong hẻm/ngõ nhỏ nhất hoặc nằm sâu, xa mặt đường.",
+      5: "Chỉ một số tỉnh có: thường là đất nằm rất sâu trong hẻm/ngõ hoặc khu vực có điều kiện kém hơn.",
+      6: "Chỉ một số tỉnh có, ít gặp. Phần lớn bảng giá để trống.",
+      7: "Chỉ một số tỉnh có, ít gặp. Phần lớn bảng giá để trống."
+    };
+    // TP.HCM: quy định theo độ rộng hẻm (Quyết định 02/2020/QĐ-UBND)
+    const POSITION_INFO_HCM = {
+      1: "Mặt tiền đường. Giá cao nhất.",
+      2: "Hẻm rộng từ 5 m trở lên. Giá bằng 50% VT1.",
+      3: "Hẻm rộng từ 3 m đến dưới 5 m. Giá bằng 80% VT2.",
+      4: "Hẻm rộng dưới 3 m. Giá bằng 80% VT3."
+    };
+
+    function positionInfo(pos) {
+      const provinceName = (typeof provinceCombo !== "undefined" && provinceCombo.selected?.name) || "";
+      const isHcm = /hồ chí minh|hcm/i.test(provinceName);
+      return (isHcm && POSITION_INFO_HCM[pos]) || POSITION_INFO[pos];
+    }
+
+    function updatePositionHint() {
+      document.getElementById("positionHintTitle").textContent = `VT${selectedPosition}:`;
+      document.getElementById("positionHintText").textContent = positionInfo(selectedPosition);
+
+      const legend = document.getElementById("positionLegend");
+      legend.innerHTML = "";
+      for (let pos = 1; pos <= 7; pos++) {
+        const li = document.createElement("li");
+        li.innerHTML = `<b>VT${pos}</b>: ${escapeHtml(positionInfo(pos))}`;
+        legend.appendChild(li);
+      }
+      document.querySelectorAll(".pos-btn").forEach((b) => {
+        b.title = `VT${b.dataset.pos}: ${positionInfo(parseInt(b.dataset.pos))}`;
+      });
+
+      // So sánh với VT1 của dòng giá đang chọn
+      const ratioEl = document.getElementById("positionHintRatio");
+      const record = (typeof lookupRecords !== "undefined" && selectedRecordIndex !== null)
+        ? lookupRecords[selectedRecordIndex] : null;
+      const price = record?.prices[`VT${selectedPosition}`];
+      const vt1 = record?.prices.VT1;
+      if (price && vt1) {
+        const pct = Math.round((price / vt1) * 100);
+        ratioEl.textContent = `Dòng đang chọn: VT${selectedPosition} = ${formatVND(price)}/m²`
+          + (selectedPosition > 1 ? `, bằng ${pct}% giá mặt tiền (VT1).` : ".");
+        ratioEl.classList.remove("hidden");
+      } else {
+        ratioEl.classList.add("hidden");
+      }
     }
 
     // Gắn sự kiện cho các nút Vị trí đất
