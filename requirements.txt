@@ -1,0 +1,10 @@
+# Web framework và server
+fastapi==0.141.1
+uvicorn[standard]==0.53.0
+
+# Cấu hình và validate dữ liệu
+pydantic==2.11.9
+pydantic-settings==2.13.1
+
+# Gọi HTTP (Land Price API, LuatVietnam)
+httpx==0.28.1

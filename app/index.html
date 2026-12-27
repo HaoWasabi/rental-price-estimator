@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>API Playground – Rental Price Estimation</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background-color: #f8fafc; }
+    .chip-active { background-color: #10b981; color: white; border-color: #10b981; }
+    .chip-inactive { background-color: white; color: #334155; border-color: #cbd5e1; }
+  </style>
+</head>
+<body class="p-4 md:p-8 text-slate-800">
+  <div class="max-w-5xl mx-auto bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+    <!-- Header -->
+    <div class="border-b border-slate-200 px-6 py-4 flex flex-wrap items-center justify-between gap-2 bg-slate-50">
+      <div class="flex items-center gap-3">
+        <span class="px-2.5 py-1 text-xs font-bold rounded bg-emerald-600 text-white">POST</span>
+        <code class="text-sm font-semibold text-slate-700">/api/v1/rental-price/estimate</code>
+      </div>
+      <span class="text-xs text-slate-500">Model: rule_based_v1.0 · Chưa hiệu chỉnh thị trường</span>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
+      <!-- CỘT TRÁI: INPUT PARAMETERS -->
+      <div class="lg:col-span-7 p-6 space-y-6">
+        <!-- Land Price Parameters -->
+        <div>
+          <h3 class="text-sm font-bold uppercase tracking-wider text-slate-500 mb-3">1. Land Price Parameters</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+            <div>
+              <label for="period" class="block text-xs font-medium text-slate-600 mb-1">Giai đoạn bảng giá <span class="text-red-500">*</span></label>
+              <select id="period" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white">
+                <option value="3">2026</option>
+              </select>
+            </div>
+            <div class="relative">
+              <label for="provinceInput" class="block text-xs font-medium text-slate-600 mb-1">Tỉnh/Thành phố <span class="text-red-500">*</span></label>
+              <input type="text" id="provinceInput" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="provinceList" placeholder="Đang tải..." disabled class="combo-input w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm disabled:bg-slate-100 disabled:cursor-not-allowed" />
+              <ul id="provinceList" role="listbox" class="combo-list hidden absolute z-20 mt-1 w-full max-h-60 overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-lg text-sm"></ul>
+            </div>
+            <div class="relative">
+              <label for="localityInput" class="block text-xs font-medium text-slate-600 mb-1"><span id="localityLabel">Phường/Xã</span> <span class="text-slate-400 font-normal">(không bắt buộc)</span></label>
+              <input type="text" id="localityInput" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="localityList" placeholder="Chọn tỉnh/thành trước" disabled class="combo-input w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm disabled:bg-slate-100 disabled:cursor-not-allowed" />
+              <ul id="localityList" role="listbox" class="combo-list hidden absolute z-20 mt-1 w-full max-h-60 overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-lg text-sm"></ul>
+            </div>
+            <div class="relative">
+              <label for="streetInput" class="block text-xs font-medium text-slate-600 mb-1">Tên đường <span class="text-slate-400 font-normal">(không bắt buộc)</span></label>
+              <input type="text" id="streetInput" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="streetList" placeholder="Chọn phường/xã trước" disabled class="combo-input w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm disabled:bg-slate-100 disabled:cursor-not-allowed" />
+              <ul id="streetList" role="listbox" class="combo-list hidden absolute z-20 mt-1 w-full max-h-60 overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-lg text-sm"></ul>
+            </div>
+          </div>
+
+          <div class="mb-4">
+            <label class="block text-xs font-medium text-slate-600 mb-1.5">Vị trí đất</label>
+            <div class="flex gap-2" id="positionGroup">
+              <button type="button" data-pos="1" class="pos-btn chip-inactive px-3 py-1.5 text-xs font-semibold rounded-lg border">VT1</button>
+              <button type="button" data-pos="2" class="pos-btn chip-inactive px-3 py-1.5 text-xs font-semibold rounded-lg border">VT2</button>
+              <button type="button" data-pos="3" class="pos-btn chip-active px-3 py-1.5 text-xs font-semibold rounded-lg border">VT3</button>
+              <button type="button" data-pos="4" class="pos-btn chip-inactive px-3 py-1.5 text-xs font-semibold rounded-lg border">VT4</button>
+              <button type="button" data-pos="5" class="pos-btn chip-inactive px-3 py-1.5 text-xs font-semibold rounded-lg border">VT5</button>
+              <button type="button" data-pos="6" class="pos-btn chip-inactive px-3 py-1.5 text-xs font-semibold rounded-lg border">VT6</button>
+              <button type="button" data-pos="7" class="pos-btn chip-inactive px-3 py-1.5 text-xs font-semibold rounded-lg border">VT7</button>
+            </div>
+          </div>
+
+          <div class="mb-4">
+            <button type="button" id="lookupBtn" disabled class="px-4 py-2 text-xs font-semibold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed">Tra cứu giá đất</button>
+            <p id="lookupStatus" class="text-[11px] text-slate-500 mt-1.5">Chọn tỉnh/thành rồi bấm "Tra cứu giá đất". Có thể bỏ trống phường/xã và tên đường để xem rộng hơn.</p>
+            <div id="priceList" class="mt-2 space-y-2 max-h-96 overflow-y-auto"></div>
+            <button type="button" id="loadMoreBtn" class="hidden mt-2 w-full px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-50 disabled:opacity-50">Tải thêm</button>
+          </div>
+
+          <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-3.5">
+            <div class="flex justify-between items-center mb-1">
+              <label for="landPrice" class="text-xs font-semibold text-amber-900">Giá đất dùng để tính (triệu/m²)</label>
+              <span class="text-sm font-bold text-amber-700"><span id="landPriceLabel">15</span> triệu/m²</span>
+            </div>
+            <input type="number" id="landPrice" min="0.1" step="0.001" value="15" class="w-full rounded-lg border border-amber-300 px-3 py-1.5 text-sm" />
+            <p id="landPriceSource" class="text-[11px] text-amber-700 mt-1">Giá nhập tay. Chọn một dòng trong bảng giá để dùng giá tra cứu.</p>
+          </div>
+        </div>
+
+        <hr class="border-slate-200" />
+
+        <!-- Room Parameters -->
+        <div>
+          <h3 class="text-sm font-bold uppercase tracking-wider text-slate-500 mb-3">2. Room Parameters</h3>
+
+          <div class="mb-4">
+            <label class="block text-xs font-medium text-slate-600 mb-1.5">Loại phòng</label>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="roomTypeGroup">
+              <button type="button" data-type="standard" class="type-btn chip-active px-2.5 py-2 text-xs font-medium rounded-lg border text-center">Phòng tiêu chuẩn</button>
+              <button type="button" data-type="studio" class="type-btn chip-inactive px-2.5 py-2 text-xs font-medium rounded-lg border text-center">Studio</button>
+              <button type="button" data-type="mini_apartment" class="type-btn chip-inactive px-2.5 py-2 text-xs font-medium rounded-lg border text-center">Căn hộ mini</button>
+              <button type="button" data-type="dormitory" class="type-btn chip-inactive px-2.5 py-2 text-xs font-medium rounded-lg border text-center">Phòng tập thể</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="font-medium text-slate-600">Diện tích phòng</span>
+                <span class="font-bold text-slate-800"><span id="areaLabel">15</span> m²</span>
+              </div>
+              <input type="range" id="area" min="8" max="100" value="15" class="w-full accent-emerald-600" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="font-medium text-slate-600">Số tầng khai thác</span>
+                <span class="font-bold text-slate-800"><span id="floorsLabel">3</span> tầng</span>
+              </div>
+              <input type="range" id="floors" min="1" max="15" value="3" class="w-full accent-emerald-600" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="font-medium text-slate-600">Phòng nằm tại tầng</span>
+                <span class="font-bold text-slate-800">Tầng <span id="floorLabel">3</span></span>
+              </div>
+              <input type="range" id="floor" min="1" max="3" value="3" class="w-full accent-emerald-600" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="font-medium text-slate-600">Tuổi công trình</span>
+                <span class="font-bold text-slate-800"><span id="ageLabel">0</span> năm</span>
+              </div>
+              <input type="range" id="buildingAge" min="0" max="40" value="0" class="w-full accent-emerald-600" />
+            </div>
+          </div>
+
+          <!-- Tiện ích -->
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-2">Tiện ích</label>
+            <div class="flex flex-wrap gap-2" id="amenitiesGroup">
+              <label class="cursor-pointer select-none inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-medium has-[:checked]:bg-emerald-50 has-[:checked]:border-emerald-500 has-[:checked]:text-emerald-800">
+                <input type="checkbox" id="hasAirConditioner" checked class="accent-emerald-600" /> Máy lạnh
+              </label>
+              <label class="cursor-pointer select-none inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-medium has-[:checked]:bg-emerald-50 has-[:checked]:border-emerald-500 has-[:checked]:text-emerald-800">
+                <input type="checkbox" id="hasPrivateBathroom" checked class="accent-emerald-600" /> WC riêng
+              </label>
+              <label class="cursor-pointer select-none inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-medium has-[:checked]:bg-emerald-50 has-[:checked]:border-emerald-500 has-[:checked]:text-emerald-800">
+                <input type="checkbox" id="hasKitchen" checked class="accent-emerald-600" /> Bếp riêng
+              </label>
+              <label class="cursor-pointer select-none inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-medium has-[:checked]:bg-emerald-50 has-[:checked]:border-emerald-500 has-[:checked]:text-emerald-800">
+                <input type="checkbox" id="hasFurniture" class="accent-emerald-600" /> Nội thất
+              </label>
+              <label class="cursor-pointer select-none inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-medium has-[:checked]:bg-emerald-50 has-[:checked]:border-emerald-500 has-[:checked]:text-emerald-800">
+                <input type="checkbox" id="hasBalcony" class="accent-emerald-600" /> Ban công
+              </label>
+              <label class="cursor-pointer select-none inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-medium has-[:checked]:bg-emerald-50 has-[:checked]:border-emerald-500 has-[:checked]:text-emerald-800">
+                <input type="checkbox" id="hasElevator" class="accent-emerald-600" /> Thang máy
+              </label>
+              <label class="cursor-pointer select-none inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-medium has-[:checked]:bg-emerald-50 has-[:checked]:border-emerald-500 has-[:checked]:text-emerald-800">
+                <input type="checkbox" id="hasParking" class="accent-emerald-600" /> Chỗ để xe
+              </label>
+              <label class="cursor-pointer select-none inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-medium has-[:checked]:bg-emerald-50 has-[:checked]:border-emerald-500 has-[:checked]:text-emerald-800">
+                <input type="checkbox" id="hasMezzanine" class="accent-emerald-600" /> Gác lửng
+              </label>
+            </div>
+
+            <div id="mezzanineBox" class="hidden mt-3 p-3 bg-slate-50 rounded-lg border border-slate-200">
+              <div class="flex justify-between text-xs mb-1">
+                <span class="font-medium text-slate-600">Diện tích gác lửng (tối đa bằng diện tích phòng)</span>
+                <span class="font-bold text-slate-800"><span id="mezzanineLabel">0</span> m²</span>
+              </div>
+              <input type="range" id="mezzanineArea" min="0" max="15" value="0" class="w-full accent-emerald-600" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CỘT PHẢI: OUTPUT & JSON PAYLOAD -->
+      <div class="lg:col-span-5 p-6 bg-slate-50/60 flex flex-col justify-between space-y-6">
+        <div class="space-y-5">
+          <!-- Main Price Card -->
+          <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+            <p class="text-xs font-medium text-slate-500">Estimated rental price</p>
+            <div class="mt-1 flex items-baseline gap-1.5">
+              <span id="estimatedPrice" class="text-3xl font-extrabold text-emerald-600">2.250.000 đ</span>
+              <span class="text-sm text-slate-500">/ tháng</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 mt-4 pt-4 border-t border-slate-100">
+              <div>
+                <p class="text-[11px] text-slate-500">Min Price (-15%)</p>
+                <p id="minPrice" class="text-sm font-bold text-slate-700">1.900.000 đ</p>
+              </div>
+              <div>
+                <p class="text-[11px] text-slate-500">Max Price (+15%)</p>
+                <p id="maxPrice" class="text-sm font-bold text-slate-700">2.600.000 đ</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Breakdown -->
+          <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-3">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Price Breakdown</h4>
+
+            <!-- Stacked Bar -->
+            <div class="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden flex">
+              <div id="barLand" class="bg-blue-500 h-full transition-all" style="width: 35%"></div>
+              <div id="barBuild" class="bg-emerald-500 h-full transition-all" style="width: 33%"></div>
+              <div id="barAmenity" class="bg-amber-400 h-full transition-all" style="width: 32%"></div>
+            </div>
+
+            <div class="space-y-2 text-xs pt-1">
+              <div class="flex justify-between">
+                <span class="flex items-center gap-2 text-slate-600"><span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>Chi phí đất phân bổ</span>
+                <span id="landRentVal" class="font-semibold">802.720 đ</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="flex items-center gap-2 text-slate-600"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>Chi phí xây dựng phân bổ</span>
+                <span id="buildRentVal" class="font-semibold">740.972 đ</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="flex items-center gap-2 text-slate-600"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>Tiện ích</span>
+                <span id="amenityVal" class="font-semibold">700.000 đ</span>
+              </div>
+              <hr class="border-slate-100" />
+              <div class="flex justify-between text-slate-600">
+                <span>Giá thuê trên m²</span>
+                <span id="pricePerSqm" class="font-semibold">150.000 đ /m²</span>
+              </div>
+              <div class="flex justify-between text-slate-600">
+                <span>Tổng vốn đầu tư phân bổ</span>
+                <span id="totalInvestment" class="font-semibold">234.375.000 đ</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- JSON Request Preview -->
+          <div>
+            <div class="flex justify-between items-center mb-1.5">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-500">JSON Request Body</span>
+              <button type="button" id="copyBtn" class="text-xs font-semibold text-emerald-600 hover:underline">Copy JSON</button>
+            </div>
+            <pre id="jsonPreview" class="bg-slate-900 text-emerald-300 p-3.5 rounded-xl text-[11px] leading-relaxed overflow-x-auto max-h-60"></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Các hằng số cấu hình từ mục 5 & mục 7
+    const CONFIG = {
+      MARKET_COEFFICIENT: 1.3,
+      CONSTRUCTION_COST: 6_000_000,
+      ANNUAL_YIELD: 0.06,
+      OCCUPANCY_RATE: 0.90,
+      OPERATING_COST_RATIO: 0.10,
+      USABLE_RATIO: 0.80,
+      PRICE_MARGIN: 0.15,
+      PRICE_ROUNDING: 50_000,
+      ROOM_TYPE_COEFFICIENTS: {
+        standard: 1.0,
+        studio: 1.10,
+        mini_apartment: 1.15,
+        dormitory: 0.85
+      },
+      AMENITY_PRICES: {
+        hasAirConditioner: 300_000,
+        hasPrivateBathroom: 200_000,
+        hasKitchen: 200_000,
+        hasFurniture: 400_000,
+        hasBalcony: 150_000,
+        hasElevator: 150_000,
+        hasParking: 100_000
+      }
+    };
+
+    let selectedPosition = 3;
+    let selectedRoomType = "standard";
+
+    const formatVND = (num) => Math.round(num).toLocaleString("vi-VN") + " đ";
+    const roundPrice = (val) => Math.round(val / CONFIG.PRICE_ROUNDING) * CONFIG.PRICE_ROUNDING;
+
+    function calculate() {
+      const area = parseFloat(document.getElementById("area").value);
+      const floors = parseInt(document.getElementById("floors").value);
+      const floorEl = document.getElementById("floor");
+      floorEl.max = floors;
+      if (parseInt(floorEl.value) > floors) floorEl.value = floors;
+      const floor = parseInt(floorEl.value);
+
+      const buildingAge = parseInt(document.getElementById("buildingAge").value);
+      const landPriceMillion = parseFloat(document.getElementById("landPrice").value) || 0;
+      const landPricePerSqm = landPriceMillion * 1_000_000;
+
+      const hasMezzanine = document.getElementById("hasMezzanine").checked;
+      const mezzBox = document.getElementById("mezzanineBox");
+      const mezzEl = document.getElementById("mezzanineArea");
+      mezzEl.max = area;
+      if (parseFloat(mezzEl.value) > area) mezzEl.value = area;
+      if (!hasMezzanine) mezzEl.value = 0;
+      mezzBox.classList.toggle("hidden", !hasMezzanine);
+      const mezzanineArea = hasMezzanine ? parseFloat(mezzEl.value) : 0;
+
+      // Cập nhật nhãn hiển thị
+      document.getElementById("landPriceLabel").textContent = landPriceMillion.toLocaleString("vi-VN");
+      document.getElementById("areaLabel").textContent = area;
+      document.getElementById("floorsLabel").textContent = floors;
+      document.getElementById("floorLabel").textContent = floor;
+      document.getElementById("ageLabel").textContent = buildingAge;
+      document.getElementById("mezzanineLabel").textContent = mezzanineArea;
+
+      // 1. Diện tích quy đổi (gác lửng tính 50%) & diện tích sàn xây dựng phân bổ
+      const effectiveArea = area + mezzanineArea * 0.5;
+      const grossRoomArea = effectiveArea / CONFIG.USABLE_RATIO;
+
+      // 2. Giá trị đất phân bổ cho 1 phòng (chia đều theo số tầng khai thác)
+      const allocatedLandValue = (grossRoomArea / floors) * landPricePerSqm * CONFIG.MARKET_COEFFICIENT;
+
+      // 3. Giá trị xây dựng sau khấu hao 1.5%/năm (tối thiểu giữ lại 40%)
+      const depreciationFactor = Math.max(0.4, 1 - buildingAge * 0.015);
+      const constructionValue = grossRoomArea * CONFIG.CONSTRUCTION_COST * depreciationFactor;
+
+      const totalInvestment = allocatedLandValue + constructionValue;
+
+      // 4. Quy đổi ra tiền thuê cơ bản hàng tháng dựa trên Yield, Occupancy & Operating Cost
+      const monthlyFactor = (CONFIG.ANNUAL_YIELD / 12) / (CONFIG.OCCUPANCY_RATE * (1 - CONFIG.OPERATING_COST_RATIO));
+      const baseLandRent = allocatedLandValue * monthlyFactor;
+      const baseBuildRent = constructionValue * monthlyFactor;
+
+      // 5. Tiền tiện ích
+      let amenityPrice = 0;
+      const amenitiesState = {};
+      for (const [key, price] of Object.entries(CONFIG.AMENITY_PRICES)) {
+        const checked = document.getElementById(key).checked;
+        amenitiesState[key] = checked;
+        if (checked) amenityPrice += price;
+      }
+
+      // 6. Hệ số loại phòng & hệ số tầng (giảm 3%/tầng nếu > 2 tầng và không thang máy)
+      const hasElevator = amenitiesState.hasElevator;
+      const floorCoeff = (!hasElevator && floor > 2) ? Math.max(0.85, 1 - (floor - 2) * 0.03) : 1.0;
+      const typeCoeff = CONFIG.ROOM_TYPE_COEFFICIENTS[selectedRoomType];
+      const totalCoeff = floorCoeff * typeCoeff;
+
+      const adjustedLandRent = baseLandRent * totalCoeff;
+      const adjustedBuildRent = baseBuildRent * totalCoeff;
+      const rawTotal = adjustedLandRent + adjustedBuildRent + amenityPrice;
+
+      const estimated = roundPrice(rawTotal);
+      const minPrice = roundPrice(estimated * (1 - CONFIG.PRICE_MARGIN));
+      const maxPrice = roundPrice(estimated * (1 + CONFIG.PRICE_MARGIN));
+
+      // Render UI
+      document.getElementById("estimatedPrice").textContent = formatVND(estimated);
+      document.getElementById("minPrice").textContent = formatVND(minPrice);
+      document.getElementById("maxPrice").textContent = formatVND(maxPrice);
+
+      document.getElementById("landRentVal").textContent = formatVND(adjustedLandRent);
+      document.getElementById("buildRentVal").textContent = formatVND(adjustedBuildRent);
+      document.getElementById("amenityVal").textContent = formatVND(amenityPrice);
+      document.getElementById("pricePerSqm").textContent = formatVND(estimated / area) + " /m²";
+      document.getElementById("totalInvestment").textContent = formatVND(totalInvestment);
+
+      const sumParts = adjustedLandRent + adjustedBuildRent + amenityPrice || 1;
+      document.getElementById("barLand").style.width = `${(adjustedLandRent / sumParts) * 100}%`;
+      document.getElementById("barBuild").style.width = `${(adjustedBuildRent / sumParts) * 100}%`;
+      document.getElementById("barAmenity").style.width = `${(amenityPrice / sumParts) * 100}%`;
+
+      // Render JSON Request Body
+      const payload = {
+        land: {
+          landPriceYearRangeId: parseInt(document.getElementById("period").value) || 3,
+          provinceId: provinceCombo?.selected?.id ?? null,
+          wardId: localityCombo?.selected?.id ?? null,
+          streetId: streetCombo?.selected?.id ?? null,
+          position: selectedPosition
+        },
+        room: {
+          area,
+          floors,
+          floor,
+          roomType: selectedRoomType,
+          buildingAge,
+          ...amenitiesState,
+          hasMezzanine,
+          mezzanineArea
+        }
+      };
+      document.getElementById("jsonPreview").textContent = JSON.stringify(payload, null, 2);
+    }
+
+    // Gắn sự kiện cho các nút Vị trí đất
+    document.querySelectorAll(".pos-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        selectedPosition = parseInt(btn.dataset.pos);
+        document.querySelectorAll(".pos-btn").forEach((b) => {
+          b.className = b === btn
+            ? "pos-btn chip-active px-3 py-1.5 text-xs font-semibold rounded-lg border"
+            : "pos-btn chip-inactive px-3 py-1.5 text-xs font-semibold rounded-lg border";
+        });
+        renderPriceList();
+        calculate();
+      });
+    });
+
+    // ===== Tra cứu bảng giá đất =====
+    let lookupRecords = [];
+    let selectedRecordIndex = null;
+
+    const escapeHtml = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[c]);
+
+    function applySelectedPrice() {
+      const sourceEl = document.getElementById("landPriceSource");
+      const record = lookupRecords[selectedRecordIndex];
+      if (!record) return;
+      const price = record.prices[`VT${selectedPosition}`];
+      if (price) {
+        document.getElementById("landPrice").value = price / 1_000_000;
+        sourceEl.textContent = `Giá tra cứu: ${record.landType}, VT${selectedPosition}, ${record.street}.`;
+      } else {
+        sourceEl.textContent = `Dòng đã chọn không có giá VT${selectedPosition}. Đang dùng giá nhập tay.`;
+      }
+    }
+
+    function renderPriceList() {
+      const listEl = document.getElementById("priceList");
+      listEl.innerHTML = "";
+      lookupRecords.forEach((record, idx) => {
+        const price = record.prices[`VT${selectedPosition}`];
+        const isSelected = idx === selectedRecordIndex;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.disabled = !price;
+        btn.className = "w-full text-left rounded-lg border px-3 py-2 text-xs transition "
+          + (isSelected ? "border-emerald-500 bg-emerald-50" : "border-slate-200 hover:border-emerald-300")
+          + (price ? "" : " opacity-50 cursor-not-allowed");
+        btn.innerHTML = `
+          <div class="flex justify-between gap-2">
+            <span class="font-semibold text-slate-700">${escapeHtml(record.landType)}</span>
+            <span class="font-bold text-emerald-700 whitespace-nowrap">${price ? formatVND(price) + "/m²" : "Không có giá VT" + selectedPosition}</span>
+          </div>
+          <div class="text-slate-600 mt-0.5">${escapeHtml(record.street)}${record.segment ? " · " + escapeHtml(record.segment) : ""}</div>
+          <div class="text-slate-400">${escapeHtml(record.locality)}</div>`;
+        btn.addEventListener("click", () => {
+          selectedRecordIndex = idx;
+          applySelectedPrice();
+          renderPriceList();
+          calculate();
+        });
+        listEl.appendChild(btn);
+      });
+      if (selectedRecordIndex !== null) applySelectedPrice();
+    }
+
+    // ===== Ô nhập tên có gợi ý (combobox) =====
+    const normalize = (s) => String(s ?? "")
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .replace(/đ/g, "d").replace(/Đ/g, "D")
+      .toLowerCase().replace(/\s+/g, " ").trim();
+
+    function createCombo({ inputId, listId, onChange, maxResults = 50 }) {
+      const input = document.getElementById(inputId);
+      const list = document.getElementById(listId);
+      let items = [];
+      let matches = [];
+      let activeIndex = -1;
+      const combo = { selected: null };
+
+      const hide = () => {
+        list.classList.add("hidden");
+        input.setAttribute("aria-expanded", "false");
+        activeIndex = -1;
+      };
+
+      const highlight = () => {
+        [...list.children].forEach((li, i) => {
+          li.classList.toggle("bg-emerald-50", i === activeIndex);
+          if (i === activeIndex) li.scrollIntoView({ block: "nearest" });
+        });
+      };
+
+      const render = () => {
+        const q = normalize(input.value);
+        matches = items.filter((it) => it.key.includes(q)).slice(0, maxResults);
+        activeIndex = matches.length ? 0 : -1;
+        list.innerHTML = "";
+        if (!matches.length) {
+          const li = document.createElement("li");
+          li.className = "px-3 py-2 text-slate-400";
+          li.textContent = items.length ? "Không có kết quả phù hợp" : "Không có dữ liệu";
+          list.appendChild(li);
+        }
+        matches.forEach((it) => {
+          const li = document.createElement("li");
+          li.setAttribute("role", "option");
+          li.className = "px-3 py-2 cursor-pointer hover:bg-emerald-50";
+          li.textContent = it.name;
+          // mousedown để chạy trước sự kiện blur của input
+          li.addEventListener("mousedown", (e) => {
+            e.preventDefault();
+            choose(it);
+          });
+          list.appendChild(li);
+        });
+        highlight();
+        list.classList.remove("hidden");
+        input.setAttribute("aria-expanded", "true");
+      };
+
+      const choose = (it) => {
+        const changed = combo.selected?.id !== it?.id;
+        combo.selected = it;
+        input.value = it ? it.name : "";
+        hide();
+        if (changed) onChange(it);
+      };
+
+      input.addEventListener("focus", render);
+      input.addEventListener("input", () => {
+        // Sửa chữ thì bỏ lựa chọn cũ (và các trường con)
+        if (combo.selected) {
+          combo.selected = null;
+          onChange(null);
+        }
+        render();
+      });
+      input.addEventListener("keydown", (e) => {
+        if (list.classList.contains("hidden") && e.key === "ArrowDown") return render();
+        if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+          e.preventDefault();
+          if (!matches.length) return;
+          activeIndex = (activeIndex + (e.key === "ArrowDown" ? 1 : -1) + matches.length) % matches.length;
+          highlight();
+        } else if (e.key === "Enter") {
+          e.preventDefault();
+          if (activeIndex >= 0) choose(matches[activeIndex]);
+        } else if (e.key === "Escape") {
+          hide();
+        }
+      });
+      input.addEventListener("blur", () => {
+        hide();
+        if (combo.selected) {
+          input.value = combo.selected.name;
+          return;
+        }
+        // Gõ đúng tên (không dấu cũng được) thì tự chọn; còn lại xóa chữ
+        const exact = items.find((it) => it.key === normalize(input.value));
+        if (exact) choose(exact);
+        else input.value = "";
+      });
+
+      combo.setItems = (arr) => {
+        items = (arr || []).map((it) => ({ ...it, key: normalize(it.name) }));
+      };
+      combo.reset = (placeholder, enabled) => {
+        combo.selected = null;
+        items = [];
+        input.value = "";
+        input.placeholder = placeholder;
+        input.disabled = !enabled;
+        hide();
+      };
+      combo.enable = (placeholder) => {
+        input.disabled = false;
+        input.placeholder = placeholder;
+      };
+      return combo;
+    }
+
+    // ===== Danh mục cha → con =====
+    const API = "/api/v1/land-prices";
+    const periodEl = document.getElementById("period");
+    const lookupBtn = document.getElementById("lookupBtn");
+    const loadMoreBtn = document.getElementById("loadMoreBtn");
+    const lookupStatus = document.getElementById("lookupStatus");
+    let localityLabel = "Phường/Xã";
+    let filterToken = 0; // bỏ qua response cũ khi người dùng đổi lựa chọn nhanh
+    let lookupPage = null;
+
+    async function fetchJson(url) {
+      const res = await fetch(url);
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const detail = body.detail;
+        throw new Error(typeof detail === "string" ? detail : (detail ? JSON.stringify(detail) : `HTTP ${res.status}`));
+      }
+      return body;
+    }
+
+    function fetchFilters(params) {
+      const query = new URLSearchParams({ landPriceYearRangeId: periodEl.value });
+      for (const [k, v] of Object.entries(params)) if (v != null) query.set(k, v);
+      return fetchJson(`${API}/filters?${query}`);
+    }
+
+    function clearResults(message) {
+      lookupRecords = [];
+      selectedRecordIndex = null;
+      lookupPage = null;
+      loadMoreBtn.classList.add("hidden");
+      lookupStatus.textContent = message;
+      renderPriceList();
+    }
+
+    function updateLookupState() {
+      lookupBtn.disabled = !provinceCombo.selected;
+      clearResults(provinceCombo.selected
+        ? 'Bấm "Tra cứu giá đất". Có thể bỏ trống ' + localityLabel.toLowerCase() + " và tên đường."
+        : "Chọn tỉnh/thành trước khi tra cứu.");
+      calculate();
+    }
+
+    const streetCombo = createCombo({
+      inputId: "streetInput",
+      listId: "streetList",
+      onChange: () => {
+        filterToken++; // bỏ kết quả tra cứu đang chờ của đường cũ
+        updateLookupState();
+      }
+    });
+
+    const localityCombo = createCombo({
+      inputId: "localityInput",
+      listId: "localityList",
+      onChange: async (locality) => {
+        const token = ++filterToken;
+        streetCombo.reset(locality ? "Đang tải..." : `Chọn ${localityLabel.toLowerCase()} trước`, false);
+        updateLookupState();
+        if (!locality) return;
+        try {
+          const data = await fetchFilters({ provinceId: provinceCombo.selected.id, localityId: locality.id });
+          if (token !== filterToken) return;
+          streetCombo.setItems(data.streets);
+          streetCombo.enable(data.streets.length ? "Nhập tên đường..." : "Không có dữ liệu đường");
+        } catch (err) {
+          if (token === filterToken) streetCombo.reset(`Lỗi: ${err.message}`, false);
+        }
+      }
+    });
+
+    const provinceCombo = createCombo({
+      inputId: "provinceInput",
+      listId: "provinceList",
+      onChange: async (province) => {
+        const token = ++filterToken;
+        localityCombo.reset(province ? "Đang tải..." : "Chọn tỉnh/thành trước", false);
+        streetCombo.reset(`Chọn ${localityLabel.toLowerCase()} trước`, false);
+        updateLookupState();
+        if (!province) return;
+        try {
+          const data = await fetchFilters({ provinceId: province.id });
+          if (token !== filterToken) return;
+          localityCombo.setItems(data.localities);
+          localityCombo.enable(`Nhập tên ${localityLabel.toLowerCase()}...`);
+        } catch (err) {
+          if (token === filterToken) localityCombo.reset(`Lỗi: ${err.message}`, false);
+        }
+      }
+    });
+
+    async function loadPeriod(initial = false) {
+      const token = ++filterToken;
+      provinceCombo.reset("Đang tải...", false);
+      localityCombo.reset("Chọn tỉnh/thành trước", false);
+      streetCombo.reset("Chọn phường/xã trước", false);
+      updateLookupState();
+      try {
+        const data = await fetchFilters({});
+        if (token !== filterToken) return;
+        if (initial) {
+          periodEl.innerHTML = "";
+          data.periods.forEach((p) => periodEl.add(new Option(p.name, p.id, false, p.id === data.landPriceYearRangeId)));
+        }
+        localityLabel = data.localityLabel;
+        document.getElementById("localityLabel").textContent = localityLabel;
+        streetCombo.reset(`Chọn ${localityLabel.toLowerCase()} trước`, false);
+        provinceCombo.setItems(data.provinces);
+        provinceCombo.enable("Nhập tên tỉnh/thành...");
+      } catch (err) {
+        if (token === filterToken) provinceCombo.reset(`Lỗi: ${err.message}`, false);
+      }
+    }
+
+    periodEl.addEventListener("change", () => loadPeriod(false));
+
+    // ===== Tra cứu bảng giá (có phân trang) =====
+    async function lookupLandPrices(append = false) {
+      if (!provinceCombo.selected) return;
+      const query = new URLSearchParams({
+        landPriceYearRangeId: periodEl.value,
+        provinceId: provinceCombo.selected.id,
+        pageIndex: append && lookupPage ? lookupPage.currentPage + 1 : 1,
+        pageSize: 20
+      });
+      if (localityCombo.selected) query.set("localityId", localityCombo.selected.id);
+      if (streetCombo.selected) query.set("streetId", streetCombo.selected.id);
+
+      const token = filterToken;
+      lookupBtn.disabled = true;
+      loadMoreBtn.disabled = true;
+      lookupStatus.textContent = "Đang tra cứu...";
+      try {
+        const body = await fetchJson(`${API}/lookup?${query}`);
+        if (token !== filterToken) return; // bộ lọc đã đổi trong lúc chờ
+        const rows = body.data || [];
+        lookupPage = body.pagination;
+        if (append) {
+          lookupRecords = lookupRecords.concat(rows);
+        } else {
+          lookupRecords = rows;
+          selectedRecordIndex = null;
+          // Tự chọn dòng "Đất ở" đầu tiên nếu có
+          const residential = lookupRecords.findIndex((r) => r.landType.trim().toLowerCase() === "đất ở");
+          if (residential >= 0) selectedRecordIndex = residential;
+        }
+        lookupStatus.textContent = lookupRecords.length
+          ? `Đang hiện ${lookupRecords.length}/${lookupPage.totalCount.toLocaleString("vi-VN")} dòng giá. Bấm vào một dòng để chọn.`
+          : "Không tìm thấy bảng giá cho lựa chọn này.";
+        loadMoreBtn.classList.toggle("hidden", !lookupPage.hasNextPage);
+      } catch (err) {
+        if (token !== filterToken) return;
+        if (!append) lookupRecords = [];
+        lookupStatus.textContent = `Lỗi tra cứu: ${err.message}`;
+      } finally {
+        lookupBtn.disabled = !provinceCombo.selected;
+        loadMoreBtn.disabled = false;
+        renderPriceList();
+        calculate();
+      }
+    }
+
+    lookupBtn.addEventListener("click", () => lookupLandPrices(false));
+    loadMoreBtn.addEventListener("click", () => lookupLandPrices(true));
+
+    // Sửa giá bằng tay thì bỏ chọn dòng tra cứu
+    document.getElementById("landPrice").addEventListener("input", () => {
+      if (selectedRecordIndex !== null) {
+        selectedRecordIndex = null;
+        document.getElementById("landPriceSource").textContent = "Giá nhập tay.";
+        renderPriceList();
+      }
+    });
+
+    // Gắn sự kiện cho các nút Loại phòng
+    document.querySelectorAll(".type-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        selectedRoomType = btn.dataset.type;
+        document.querySelectorAll(".type-btn").forEach((b) => {
+          b.className = b === btn
+            ? "type-btn chip-active px-2.5 py-2 text-xs font-medium rounded-lg border text-center"
+            : "type-btn chip-inactive px-2.5 py-2 text-xs font-medium rounded-lg border text-center";
+        });
+        calculate();
+      });
+    });
+
+    // Lắng nghe mọi thay đổi input
+    document.querySelectorAll("input").forEach((el) => el.addEventListener("input", calculate));
+
+    // Nút Copy JSON
+    document.getElementById("copyBtn").addEventListener("click", () => {
+      navigator.clipboard.writeText(document.getElementById("jsonPreview").textContent);
+      const btn = document.getElementById("copyBtn");
+      btn.textContent = "Đã copy!";
+      setTimeout(() => (btn.textContent = "Copy JSON"), 1500);
+    });
+
+    calculate();
+    loadPeriod(true);
+  </script>
+</body>
+</html>
